@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NK Time Sheets demo</title>
 <meta name="claude:search" content="A clickable preview of a timesheet app for an organizing consultancy, styled like an iPhone and Mac app in black and white with an NK monogram. Each day has a date, start and end time, hours, location and category headings with bulleted tasks, how instructions came in and receipt photos. A note can be typed and filled into the form, and a date range exports as an Excel timesheet. Work log, time tracker, app prototype.">
 <style>
@@ -70,9 +70,23 @@ button,input,select,textarea{font:inherit;color:inherit}
 .ic{border:0;background:none;color:var(--mute);min-width:36px;min-height:36px;border-radius:8px;cursor:pointer;font-size:17px;line-height:1}
 .ic:hover{background:var(--fill);color:var(--ink)}
 .cat{font-weight:600;text-transform:uppercase;letter-spacing:.02em}
-.via{display:flex;background:var(--fill);border-radius:9px;padding:2px;gap:2px;flex:1}
-.via button{flex:1;border:0;background:none;border-radius:7px;min-height:30px;font-size:13px;cursor:pointer;color:var(--ink);padding:0 4px}
-.via button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.15);font-weight:600}
+.vrow{flex-wrap:wrap;gap:6px;padding-top:10px;padding-bottom:10px}
+.vlabel{font-size:13px;color:var(--mute);flex-basis:100%}
+.vchips{display:flex;gap:6px;overflow-x:auto;flex:1 1 100%;padding:1px 0;scrollbar-width:none}
+.vchips button{flex:none;border:0;background:var(--fill);border-radius:999px;min-height:34px;padding:2px 12px;font-size:13px;cursor:pointer;color:var(--ink)}
+.vchips button[aria-pressed=true]{background:var(--inv);color:var(--invink);font-weight:600}
+.vtag{flex:none;border:1px solid var(--line);background:none;border-radius:999px;min-height:30px;padding:0 10px;font-size:12px;color:var(--ink);cursor:pointer;white-space:nowrap}
+.vtag.inh{color:var(--mute);border-style:dashed}
+.vtag.none{color:var(--mute);border-style:dashed}
+.task .ck{width:22px;height:22px;flex:none;margin:0}
+#selbar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--inv);color:var(--invink);border-radius:14px;padding:8px 10px 8px 16px;display:flex;gap:10px;align-items:center;z-index:25;box-shadow:0 6px 24px rgba(0,0,0,.25);max-width:calc(100vw - 24px)}
+#selbar button{border:0;border-radius:10px;min-height:38px;padding:4px 12px;cursor:pointer;font-size:15px}
+#selbar .pri{background:var(--invink);color:var(--inv);font-weight:600}
+#selbar .sec{background:transparent;color:var(--invink)}
+.mopt{width:100%;text-align:left;border:0;background:var(--card);color:var(--ink);min-height:48px;padding:8px 16px;border-top:1px solid var(--line);cursor:pointer;font-size:16px;display:flex;justify-content:space-between}
+.mopt:first-child{border-top:0}
+.mopt[aria-pressed=true]::after{content:"✓";font-weight:600}
+#mdlg{width:min(440px,94vw)}
 .task{gap:4px}
 .task::before{content:"–";color:var(--mute);width:14px;flex:none}
 .task.sub{padding-left:42px}
@@ -96,7 +110,8 @@ dialog .wrap{padding:0 16px 20px}
 table.xl{border-collapse:collapse;font:12px/1.35 Calibri,Carlito,Arial,sans-serif;background:#fff;color:#111;min-width:720px}
 table.xl th{background:#111;color:#fff;padding:5px 8px;border:1px solid #bbb;font-weight:700}
 table.xl td{border:1px solid #bbb;padding:5px 8px;text-align:center;vertical-align:middle;white-space:pre-line}
-table.xl td.w{text-align:left;vertical-align:top;min-width:260px}
+table.xl td.w{text-align:left;vertical-align:top;min-width:260px;white-space:pre-wrap}
+table.xl td.v{min-width:110px}
 table.xl caption{caption-side:top;text-align:left;font-weight:700;font-size:15px;padding:4px 0 10px;color:var(--ink)}
 table.xl tr.t td{border:0;font-weight:700}
 .sheetbg{background:#fff;border-radius:10px;padding:14px;margin:12px 0}
@@ -136,7 +151,7 @@ table.xl tr.t td{border:0;font-weight:700}
     <div class="nav">
       <button type="button" class="back" id="back">‹ Days</button>
       <h1 id="dtitle"></h1>
-      <button type="button" id="deld" title="Delete day">Delete</button>
+      <button type="button" id="selb" title="Select tasks to mark how instructions came in">Select</button><button type="button" id="deld" title="Delete day">Delete</button>
     </div>
     <div class="wrap" id="ed"></div>
   </section>
@@ -157,7 +172,7 @@ table.xl tr.t td{border:0;font-weight:700}
     </div>
     <div class="ghd">Include</div>
     <div class="grp">
-      <div class="row"><label for="xv">How instructions came in</label><input type="checkbox" id="xv" checked></div>
+      <div class="row"><label for="xv">“Instructions by” column</label><input type="checkbox" id="xv" checked></div>
       <div class="row"><label for="xr">Receipt photos (sent as separate pictures)</label><input type="checkbox" id="xr" checked></div>
       <div class="row"><label for="xno">Notes</label><input type="checkbox" id="xno"></div>
     </div>
@@ -167,6 +182,8 @@ table.xl tr.t td{border:0;font-weight:700}
   </div>
 </dialog>
 <dialog id="viewer"><div class="sheetnav"><span style="width:60px"></span><h2>Receipt</h2><button type="button" class="tb" id="vclose">Done</button></div><img id="vimg" alt="Receipt"></dialog>
+<dialog id="mdlg" aria-label="How the instructions came in"><div class="sheetnav"><span style="width:60px"></span><h2 id="mtitle">Instructions by</h2><button type="button" class="tb" id="mclose">Cancel</button></div><div class="wrap"><div class="ghd">How did the instructions come in?</div><div class="grp" id="mlist"></div><div class="ghd">Other</div><div class="grp"><div class="row"><input id="mother" placeholder="e.g. Note left at the house" aria-label="Other way"><button type="button" class="lnk" id="madd">Use</button></div></div><p class="note" style="margin:0 4px">A new way is remembered for next time.</p></div></dialog>
+<div id="selbar" class="hide"><span id="seln"></span><button type="button" class="pri" id="selmark">Mark as…</button><button type="button" class="sec" id="selcancel">Cancel</button></div>
 <div id="toast" class="hide"><span id="tmsg"></span><button type="button" id="tundo">Undo</button></div>
 
 <script>
@@ -183,8 +200,8 @@ const fmtH=m=>Math.floor(m/60)+'h '+pad(m%60)+'m';
 const t12=m=>{if(m==null)return'';const h=Math.floor(m/60),mm=m%60;return(h%12||12)+':'+pad(mm)+(h>=12?' PM':' AM')};
 const toTime=m=>m==null?'':pad(Math.floor(m/60))+':'+pad(m%60);
 const fromTime=v=>{if(!v)return null;const[h,m]=v.split(':').map(Number);return h*60+m};
-const VIA=['Text','Call','Email','In person'];
-const T=x=>x.map(t=>typeof t==='string'?{t,sub:false}:{t:t[0],sub:true});
+const VIA=['Text','WhatsApp','Phone call','Voicemail','Email','In person'];
+const T=x=>x.map(t=>typeof t==='string'?{t,sub:false,via:''}:{t:t[0],sub:true,via:''});
 
 /* made-up sample days, shaped like her real timesheets */
 const SAMPLE=()=>[
@@ -192,17 +209,17 @@ const SAMPLE=()=>[
   {cat:'SETUP TVs',via:'Email',items:T(['Test Streaming Platform','Take Measurements New TVs','Put Away Old Remotes','Respond Emails + Texts']),rc:[]},
   {cat:'SETUP ROKUS',via:'',items:T(['Order Rokus','Setup Remotes','Check HDMIs','Enter Passwords + Verification Codes',['Netflix'],['Apple TV'],['YouTube TV'],'Label Rokus + Remotes']),rc:[]}]},
  {date:'2026-12-02',start:510,end:1080,loc:'Florida',notes:'',groups:[
-  {cat:'MEET CONTRACTOR',via:'Call',items:T(['Fix Freezer Ice Maker','Fix Two Dishwashers','Remove Lamp','Coordinate Repairs','Send Update']),rc:[]},
+  {cat:'MEET CONTRACTOR',via:'Phone call',items:T(['Fix Freezer Ice Maker','Fix Two Dishwashers','Remove Lamp','Coordinate Repairs','Send Update']),rc:[]},
   {cat:'MISCELLANEOUS',via:'',items:T(['Thaw Fridge']),rc:[]}]},
  {date:'2026-12-03',start:510,end:1140,loc:'Florida',notes:'',groups:[
-  {cat:'PURCHASE GROCERIES',via:'Text',items:T(['Shop Groceries','Verify List']),rc:[]},
-  {cat:'KITCHEN/LAUNDRY ROOM',via:'',items:T(['Organize Drinks','Organize Food','Clean Cabinets','Organize Containers','Organize Cleaning Supplies']),rc:[]},
-  {cat:'CLOSET',via:'',items:T(['Sort By Categories','Clean']),rc:[]},
-  {cat:'CLEANING',via:'Call',items:T(['Call Cleaner','Coordinate Deep Cleaning']),rc:[]}]}
+  {cat:'PURCHASE GROCERIES',via:'WhatsApp',items:[...T(['Shop Groceries']),{t:'Verify List',sub:false,via:'Text'}],rc:[]},
+  {cat:'KITCHEN/LAUNDRY ROOM',via:'WhatsApp',items:T(['Organize Drinks','Organize Food','Clean Cabinets','Organize Containers','Organize Cleaning Supplies']),rc:[]},
+  {cat:'CLOSET',via:'In person',items:T(['Sort By Categories','Clean']),rc:[]},
+  {cat:'CLEANING',via:'Phone call',items:T(['Call Cleaner','Coordinate Deep Cleaning']),rc:[]}]}
 ];
-const S={days:[],lib:{},places:['Florida'],cur:null,range:'month'};
+const S={days:[],lib:{},places:['Florida'],methods:VIA.slice(),cur:null,range:'month',selMode:false,sel:new Set(),mt:null};
 function buildLib(){S.lib={};for(const d of S.days)for(const g of d.groups){const a=S.lib[g.cat]||(S.lib[g.cat]=[]);for(const i of g.items)if(!i.sub&&!a.includes(i.t))a.push(i.t)}}
-function reset(){S.days=SAMPLE();buildLib();S.cur=S.days[2];S.range='month';render()}
+function reset(){S.days=SAMPLE();buildLib();S.methods=VIA.slice();S.selMode=false;S.sel.clear();S.cur=S.days[2];S.range='month';render()}
 const curDay=()=>S.cur&&S.days.includes(S.cur)?S.cur:null;
 const isEmpty=d=>d.start==null&&d.end==null&&!d.groups.length&&!d.notes&&!d.loc;
 
@@ -226,10 +243,10 @@ function drawList(){
    :`<div class="empty">No saved days in these dates.<br>Tap + to start today.</div>`;
 }
 $('#rng').onclick=e=>{const b=e.target.closest('[data-r]');if(b){S.range=b.dataset.r;drawList()}};
-$('#days').onclick=e=>{const b=e.target.closest('.day');if(!b)return;leave();S.cur=S.days[+b.dataset.i];$('#app').dataset.v='day';drawList();drawEd();$('#detail').scrollTop=0};
+$('#days').onclick=e=>{const b=e.target.closest('.day');if(!b)return;S.selMode=false;S.sel.clear();leave();S.cur=S.days[+b.dataset.i];$('#app').dataset.v='day';drawList();drawEd();$('#detail').scrollTop=0};
 function leave(){const d=curDay();if(d&&isEmpty(d)){S.days.splice(S.days.indexOf(d),1)}}
 $('#newday').onclick=()=>{leave();const t=ymd(new Date());let d=S.days.find(x=>x.date===t);if(!d){d={date:t,start:null,end:null,loc:'',notes:'',groups:[]};S.days.push(d)}S.cur=d;$('#app').dataset.v='day';render()};
-$('#back').onclick=()=>{leave();$('#app').dataset.v='list';drawList()};
+$('#back').onclick=()=>{S.selMode=false;S.sel.clear();drawSel();leave();$('#app').dataset.v='list';drawList()};
 
 /* ---------- editor ---------- */
 function hero(){const d=curDay();if(!d)return;$('#hdt').innerHTML=cmp(d.date)+'<small>'+WD[parse(d.date).getDay()]+'</small>';$('#hhr').innerHTML=fmtH(dur(d.start,d.end))+'<small>hours</small>';$('#dtitle').textContent=cmp(d.date)}
@@ -250,15 +267,15 @@ function drawEd(){
   <datalist id="pl">${S.places.map(p=>`<option value="${esc(p)}">`).join('')}</datalist>
   <div class="ghd">Say or type the day</div>
   <div class="grp">
-    <div class="row"><textarea id="fsay" aria-label="Say or type the day" placeholder="e.g. Today 8:30 am to 11 pm in Florida. Purchase groceries by text: shop Publix, verify CS. Cleaning: call cleaner, coordinate deep cleaning."></textarea></div>
+    <div class="row"><textarea id="fsay" aria-label="Say or type the day" placeholder="e.g. Today 8:30 am to 11 pm in Florida. By WhatsApp: purchase groceries: shop Publix, verify CS. Cleaning by phone call: call cleaner, coordinate deep cleaning."></textarea></div>
     <div class="say"><button type="button" class="btn" id="speak" title="In the app this uses the microphone">🎙 Speak</button><span class="sp"></span><button type="button" class="btn pri" id="fill">Fill in</button></div>
     <div class="msg" id="smsg">In the app, Speak listens and types for her. In this demo, type or use your keyboard’s mic.</div>
   </div>
   ${d.groups.map((g,gi)=>{const have=new Set(g.items.map(i=>i.t.toLowerCase()));const sug=(S.lib[g.cat]||[]).filter(t=>!have.has(t.toLowerCase())).slice(0,12);return`
   <div class="grp" data-g="${gi}">
     <div class="row"><input class="cat" data-f="cat" value="${esc(g.cat)}" aria-label="Category"><button type="button" class="ic" data-a="up" title="Move up" aria-label="Move up" ${gi?'':'disabled'}>↑</button><button type="button" class="ic" data-a="rmg" title="Remove category" aria-label="Remove category">✕</button></div>
-    <div class="row"><div class="via" role="group" aria-label="Instructions by"><button type="button" data-a="via" data-v="" aria-pressed="${!g.via}">—</button>${VIA.map(v=>`<button type="button" data-a="via" data-v="${v}" aria-pressed="${g.via===v}">${v}</button>`).join('')}</div></div>
-    ${g.items.map((it,ii)=>`<div class="row task${it.sub?' sub':''}" data-i="${ii}"><input data-f="item" value="${esc(it.t)}" aria-label="Task"><button type="button" class="ic" data-a="ind" title="${it.sub?'Outdent':'Indent'}" aria-label="Indent">${it.sub?'⇤':'⇥'}</button><button type="button" class="ic" data-a="rmi" aria-label="Remove task">✕</button></div>`).join('')}
+    <div class="row vrow"><span class="vlabel">Instructions by · applies to every task below unless a task says otherwise</span><div class="vchips" role="group" aria-label="Instructions by">${['',...S.methods].map(v=>`<button type="button" data-a="via" data-v="${esc(v)}" aria-pressed="${g.via===v}">${v?esc(v):'—'}</button>`).join('')}<button type="button" data-a="vother">Other…</button></div></div>
+    ${g.items.map((it,ii)=>`<div class="row task${it.sub?' sub':''}" data-i="${ii}">${S.selMode?`<input type="checkbox" class="ck" data-f="sel" aria-label="Select task" ${S.sel.has(gi+':'+ii)?'checked':''}>`:''}<input data-f="item" value="${esc(it.t)}" aria-label="Task"><button type="button" class="vtag ${it.via?'':'inh'}${!it.via&&!g.via?' none':''}" data-a="vtask" title="How this instruction came in">${esc(it.via||g.via||'How?')}</button><button type="button" class="ic" data-a="ind" title="${it.sub?'Outdent':'Indent'}" aria-label="Indent">${it.sub?'⇤':'⇥'}</button><button type="button" class="ic" data-a="rmi" aria-label="Remove task">✕</button></div>`).join('')}
     <div class="row"><input data-f="new" placeholder="Add a task" aria-label="Add a task"><button type="button" class="lnk" data-a="addi">Add</button></div>
     ${sug.length?`<div class="chips">${sug.map(t=>`<button type="button" data-a="sug" data-v="${esc(t)}">+ ${esc(t)}</button>`).join('')}</div>`:''}
     <div class="rc">${g.rc.map((u,ri)=>`<img src="${u}" alt="Receipt" data-a="view" data-r="${ri}">`).join('')}<label class="fileb">🧾 Receipt<input type="file" accept="image/*" multiple data-f="file"></label></div>
@@ -273,8 +290,32 @@ function drawEd(){
   hero();
 }
 function addGroup(name){const d=curDay();name=name.trim().toUpperCase();if(!name)return null;let g=d.groups.find(x=>x.cat===name);if(!g){g={cat:name,via:'',items:[],rc:[]};d.groups.push(g)}S.lib[name]=S.lib[name]||[];return g}
-function addTask(g,t){t=t.trim();if(!t||g.items.some(i=>i.t.toLowerCase()===t.toLowerCase()))return;g.items.push({t,sub:false});const a=S.lib[g.cat]||(S.lib[g.cat]=[]);if(!a.includes(t))a.push(t)}
-function refresh(){drawEd();drawList()}
+function addTask(g,t){t=t.trim();if(!t)return null;const ex=g.items.find(i=>i.t.toLowerCase()===t.toLowerCase());if(ex)return ex;const it={t,sub:false,via:''};g.items.push(it);const a=S.lib[g.cat]||(S.lib[g.cat]=[]);if(!a.includes(t))a.push(t);return it}
+function refresh(){drawEd();drawList();drawSel()}
+function drawSel(){
+  const bar=$('#selbar');$('#selb').textContent=S.selMode?'Done':'Select';
+  bar.classList.toggle('hide',!S.selMode||!curDay());
+  $('#seln').textContent=S.sel.size?S.sel.size+' selected':'Tick the tasks from one message';
+  $('#selmark').disabled=!S.sel.size;
+}
+function useMethod(v){v=v.trim();if(v&&!S.methods.some(m=>m.toLowerCase()===v.toLowerCase()))S.methods.push(v);return S.methods.find(m=>m.toLowerCase()===v.toLowerCase())||v}
+function openMethods(target){
+  const d=curDay();S.mt=target;let cur='',title='Instructions by',head='';
+  if(target.kind==='group'){title=d.groups[target.gi].cat;cur=d.groups[target.gi].via}
+  if(target.kind==='task'){const g=d.groups[target.gi],it=g.items[target.ii];title=it.t;cur=it.via||'\u0000';head=`<button type="button" class="mopt" data-m="\u0000" aria-pressed="${!it.via}">Same as category${g.via?' ('+esc(g.via)+')':''}</button>`}
+  if(target.kind==='sel')title=S.sel.size+' selected task'+(S.sel.size===1?'':'s');
+  $('#mtitle').textContent=title;
+  $('#mlist').innerHTML=head+['',...S.methods].map(v=>`<button type="button" class="mopt" data-m="${esc(v)}" aria-pressed="${target.kind!=='sel'&&cur===v}">${v?esc(v):'— Not recorded'}</button>`).join('');
+  $('#mother').value='';$('#mdlg').showModal();
+}
+function applyMethod(v){
+  const d=curDay(),t=S.mt;if(!d||!t)return;
+  if(v!=='\u0000'&&v)v=useMethod(v);
+  if(t.kind==='group')d.groups[t.gi].via=v==='\u0000'?'':v;
+  if(t.kind==='task')d.groups[t.gi].items[t.ii].via=v==='\u0000'?'':v;
+  if(t.kind==='sel'){for(const k of S.sel){const[gi,ii]=k.split(':').map(Number);const it=d.groups[gi]&&d.groups[gi].items[ii];if(it)it.via=v}toast('Marked '+S.sel.size+' task'+(S.sel.size===1?'':'s')+' as '+(v||'not recorded'));S.sel.clear();S.selMode=false}
+  $('#mdlg').close();refresh();
+}
 
 $('#ed').addEventListener('input',e=>{
   const d=curDay(),t=e.target;if(!d)return;
@@ -289,6 +330,7 @@ $('#ed').addEventListener('change',e=>{
   const d=curDay(),t=e.target;if(!d)return;
   if(t.id==='fd'){if(!t.value){t.value=d.date;return}const o=S.days.find(x=>x.date===t.value&&x!==d);if(o&&!isEmpty(o)){toast('There’s already a day for '+cmp(t.value)+'. Opening it.');leave();S.cur=o}else{if(o)S.days.splice(S.days.indexOf(o),1);d.date=t.value}refresh()}
   if(t.id==='floc'&&d.loc&&!S.places.includes(d.loc))S.places.push(d.loc);
+  if(t.dataset.f==='sel'){const k=t.closest('[data-g]').dataset.g+':'+t.closest('[data-i]').dataset.i;t.checked?S.sel.add(k):S.sel.delete(k);drawSel();return}
   if(t.dataset.f==='file'){const g=d.groups[+t.closest('[data-g]').dataset.g];for(const f of t.files)g.rc.push(URL.createObjectURL(f));refresh()}
 });
 $('#ed').addEventListener('keydown',e=>{
@@ -307,6 +349,9 @@ $('#ed').addEventListener('click',e=>{
   const gEl=b.closest('[data-g]');if(!gEl)return;const gi=+gEl.dataset.g,g=d.groups[gi],a=b.dataset.a,row=b.closest('[data-i]'),ii=row?+row.dataset.i:-1;
   if(a==='view'){$('#vimg').src=b.src;$('#viewer').showModal();return}
   if(a==='via')g.via=b.dataset.v;
+  if(a==='vother'){openMethods({kind:'group',gi});return}
+  if(a==='vtask'){if(S.selMode){const k=gi+':'+ii;S.sel.has(k)?S.sel.delete(k):S.sel.add(k)}else{openMethods({kind:'task',gi,ii});return}}
+  if(a==='up'||a==='rmg'||a==='rmi')S.sel.clear();
   if(a==='up'&&gi>0)d.groups.splice(gi-1,0,d.groups.splice(gi,1)[0]);
   if(a==='rmg'){const old=d.groups.slice();d.groups.splice(gi,1);toast('Removed '+g.cat,()=>{d.groups=old;refresh()})}
   if(a==='rmi'){const it=g.items.splice(ii,1)[0];toast('Removed '+it.t,()=>{g.items.splice(ii,0,it);refresh()})}
@@ -317,6 +362,13 @@ $('#ed').addEventListener('click',e=>{
 });
 $('#deld').onclick=()=>{const d=curDay();if(!d)return;const i=S.days.indexOf(d);S.days.splice(i,1);S.cur=null;$('#app').dataset.v='list';render();toast('Deleted '+cmp(d.date),()=>{S.days.splice(i,0,d);S.cur=d;render()})};
 $('#vclose').onclick=()=>$('#viewer').close();
+$('#selb').onclick=()=>{S.selMode=!S.selMode;S.sel.clear();refresh()};
+$('#selmark').onclick=()=>openMethods({kind:'sel'});
+$('#selcancel').onclick=()=>{S.selMode=false;S.sel.clear();refresh()};
+$('#mclose').onclick=()=>$('#mdlg').close();
+$('#mlist').onclick=e=>{const b=e.target.closest('[data-m]');if(b)applyMethod(b.dataset.m)};
+$('#madd').onclick=()=>{const v=$('#mother').value.trim();if(v)applyMethod(v);else $('#mother').focus()};
+$('#mother').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#madd').click()}});
 
 /* ---------- note parser (same rules as the app) ---------- */
 function parseNote(text){
@@ -332,19 +384,22 @@ function parseNote(text){
       let e;if(a2||h2>=13)e=to24(h2,a2)*60+m2;else{const am=(h2%12)*60+m2,pm=(h2%12+12)*60+m2;e=am>s?am:pm}
       out.start=Math.min(1439,s);out.end=Math.min(1439,e);body=text.replace(m[0],' ')}}
   const pl=S.places.find(p=>lower.includes(p.toLowerCase()));if(pl)out.location=pl;else{const l=text.match(/\bin ([A-Z][A-Za-z']+(?: [A-Z][A-Za-z']+)?)/);if(l)out.location=l[1]}
-  const VP=[[/\b(by|via|over) text\b|\btext(ed)? me\b|\bby sms\b/i,'Text'],[/\b(by|via|over) (phone|call)\b|\bphone call\b|\bcalled me\b/i,'Call'],[/\b(by|via|over) e-?mail\b|\be-?mailed me\b|\be-?mail from\b/i,'Email'],[/\bin person\b/i,'In person']];
+  const VP=[[/\b(by|via|over|on) whats ?app\b|\bwhats ?app(ed)? me\b|\bwhats ?app message\b/i,'WhatsApp'],[/\b(by|via|over) (text|sms)\b|\btext(ed)? me\b|\btext message\b/i,'Text'],[/\b(by|via|in a|on) voice ?mail\b|\bvoice ?mail\b/i,'Voicemail'],[/\b(?:(?:by|via|over|on the|on a|in a) )?phone call\b|\b(by|via|over|on the) (phone|call)\b|\bcalled me\b/i,'Phone call'],[/\b(by|via|over) e-?mail\b|\be-?mailed me\b|\be-?mail from\b/i,'Email'],[/\bin person\b/i,'In person']];
+  let carry='';
   const cats=Object.keys(S.lib).sort((a,b)=>b.length-a.length);
   for(let seg of body.split(/[\n;]|\. /)){
     seg=seg.trim().replace(/^\.+|\.+$/g,'').trim();if(!seg)continue;
     if(/^note/i.test(seg)){out.notes=seg.replace(/^notes?:?\s*/i,'');continue}
     let via='';for(const[r,v]of VP)if(r.test(seg)){via=v;break}
-    for(const[r]of VP)seg=seg.replace(new RegExp(r.source,'gi'),'');seg=seg.replace(/\s+/g,' ').trim();
+    for(const[r]of VP)seg=seg.replace(new RegExp(r.source,'gi'),'');seg=seg.replace(/^(got|received|had|came|instructions?|all)\b\s*/i,'').replace(/^[:,\s]+/,'').replace(/\s+/g,' ').trim();
+    if(via&&!/[a-z]{3}/i.test(seg)){carry=via;continue}  // "By WhatsApp." applies to what follows
+    via=via||carry;
     let cat=null,rest='';const c=seg.match(/(?<!\d):(?!\d)/);
     if(c){const left=seg.slice(0,c.index).trim();rest=seg.slice(c.index+1);cat=cats.find(k=>k.toLowerCase()===left.toLowerCase())||(left.split(' ').length<=5?left.toUpperCase():null)}
     else{const k=cats.find(k=>seg.toLowerCase().startsWith(k.toLowerCase()));if(k){cat=k;rest=seg.slice(k.length)}}
     if(!cat)continue;
     const tasks=rest.replace(/ and /gi,',').split(',').map(s=>s.trim().replace(/^[\p{P}\s]+|[\p{P}\s]+$/gu,'')).filter(Boolean).map(s=>s.replace(/\b\p{L}/gu,x=>x.toUpperCase()));
-    const ex=out.groups.find(g=>g.category===cat);if(ex){ex.tasks.push(...tasks);if(via)ex.via=via}else out.groups.push({category:cat,via,tasks});
+    out.groups.push({category:cat,via,tasks});
   }
   return out;
 }
@@ -353,7 +408,7 @@ function fill(){
   const p=parseNote(txt);const notes=[];
   if(p.date&&p.date!==d.date){const o=S.days.find(x=>x.date===p.date&&x!==d);if(o&&!isEmpty(o))notes.push('You said '+cmp(p.date)+', which already has an entry, so this went on '+cmp(d.date)+'.');else{if(o)S.days.splice(S.days.indexOf(o),1);d.date=p.date}}
   if(p.start!=null)d.start=p.start;if(p.end!=null)d.end=p.end;if(p.location)d.loc=p.location;
-  for(const g of p.groups){const tg=addGroup(g.category);if(g.via)tg.via=g.via;for(const t of g.tasks)addTask(tg,t)}
+  for(const g of p.groups){const d0=curDay();const isNew=!d0.groups.some(x=>x.cat===g.category.trim().toUpperCase());const tg=addGroup(g.category);if(g.via&&(isNew||!tg.via))tg.via=g.via;for(const t of g.tasks){const it=addTask(tg,t);if(it&&g.via&&g.via!==tg.via)it.via=g.via}}
   if(p.notes)d.notes=(d.notes?d.notes+'\n':'')+p.notes;
   const empty=p.start==null&&!p.groups.length&&!p.location&&!p.notes&&!p.date;
   refresh();
@@ -364,16 +419,18 @@ function fill(){
 /* ---------- export ---------- */
 function xRange(q){const[a,b]=bounds(q);$('#xf').value=a;$('#xt').value=b;drawX()}
 function xDays(){const a=$('#xf').value,b=$('#xt').value;const[lo,hi]=a<=b?[a,b]:[b,a];return S.days.filter(d=>d.date>=lo&&d.date<=hi&&!isEmpty(d)).sort((x,y)=>x.date<y.date?-1:1)}
-function workRuns(d,via){const r=[];d.groups.forEach((g,gi)=>{if(gi)r.push(['\n\n',0]);r.push([g.cat,1]);if(via&&g.via)r.push(['  (by '+g.via.toLowerCase()+')',0]);for(const i of g.items)if(i.t)r.push(['\n'+(i.sub?'        - ':'  - ')+i.t,0])});return r}
+function workRuns(d){const r=[];d.groups.forEach((g,gi)=>{if(gi)r.push(['\n\n',0]);r.push([g.cat,1]);for(const i of g.items)if(i.t)r.push(['\n'+(i.sub?'        - ':'  - ')+i.t,0])});return r}
+/* one line per task, lined up with the Work done column */
+function viaText(d){return d.groups.map(g=>['',...g.items.filter(i=>i.t).map(i=>i.via||g.via||'')].join('\n')).join('\n\n')}
 function rcNames(d){const n=[];let k=0;for(const g of d.groups)for(const _ of g.rc)n.push(cmp(d.date)+' '+g.cat.replace(/\//g,'-')+' '+(++k)+'.jpg');return n}
 function drawX(){
   const ds=xDays(),via=$('#xv').checked,wr=$('#xr').checked&&ds.some(d=>rcNames(d).length),wn=$('#xno').checked;
   const tot=ds.reduce((s,d)=>s+dur(d.start,d.end),0);
   $('#xn').textContent=ds.length;$('#xh').textContent=fmtH(tot)+'  ·  '+(tot/60).toFixed(2)+' h';
   const a=$('#xf').value,b=$('#xt').value;
-  const heads=['Date','Start','End','Hours','Location','Work done'].concat(wr?['Receipts']:[],wn?['Notes']:[]);
+  const heads=['Date','Start','End','Hours','Location','Work done'].concat(via?['Instructions by']:[],wr?['Receipts']:[],wn?['Notes']:[]);
   $('#xprev').innerHTML=`<caption>Neat Knacks · Time sheet · ${cmp(a<=b?a:b)} – ${cmp(a<=b?b:a)}</caption><tr>${heads.map(h=>`<th>${h}</th>`).join('')}</tr>`+
-    ds.map(d=>`<tr><td>${cmp(d.date)}\n${WD[parse(d.date).getDay()]}</td><td>${t12(d.start)}</td><td>${t12(d.end)}</td><td>${fmtH(dur(d.start,d.end))}</td><td>${esc(d.loc.toUpperCase())}</td><td class="w">${workRuns(d,via).map(([t,b])=>b?`<b>${esc(t)}</b>`:esc(t)).join('')}</td>${wr?`<td class="w">${esc(rcNames(d).join('\n'))}</td>`:''}${wn?`<td class="w">${esc(d.notes)}</td>`:''}</tr>`).join('')+
+    ds.map(d=>`<tr><td>${cmp(d.date)}\n${WD[parse(d.date).getDay()]}</td><td>${t12(d.start)}</td><td>${t12(d.end)}</td><td>${fmtH(dur(d.start,d.end))}</td><td>${esc(d.loc.toUpperCase())}</td><td class="w">${workRuns(d).map(([t,b])=>b?`<b>${esc(t)}</b>`:esc(t)).join('')}</td>${via?`<td class="w v">${esc(viaText(d))}</td>`:''}${wr?`<td class="w">${esc(rcNames(d).join('\n'))}</td>`:''}${wn?`<td class="w">${esc(d.notes)}</td>`:''}</tr>`).join('')+
     `<tr class="t"><td></td><td></td><td>TOTAL</td><td>${fmtH(tot)}</td><td>${(tot/60).toFixed(2)} h</td></tr>`;
   $('#xmsg').textContent='';
 }
@@ -390,12 +447,13 @@ const STY='<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/20
 function sheetXML(){
   const ds=xDays(),via=$('#xv').checked,wr=$('#xr').checked&&ds.some(d=>rcNames(d).length),wn=$('#xno').checked;
   const a=$('#xf').value,b=$('#xt').value;const[lo,hi]=a<=b?[a,b]:[b,a];
-  const heads=['Date','Start','End','Hours','Location','Work done'].concat(wr?['Receipts']:[],wn?['Notes']:[]);
-  const widths=[14,11,11,10,13,60].concat(wr?[28]:[],wn?[32]:[]);
+  const heads=['Date','Start','End','Hours','Location','Work done'].concat(via?['Instructions by']:[],wr?['Receipts']:[],wn?['Notes']:[]);
+  const widths=[14,11,11,10,13,60].concat(via?[18]:[],wr?[28]:[],wn?[32]:[]);
   const rows=[[[['t','Neat Knacks · Time sheet · '+cmp(lo)+' – '+cmp(hi),5]],24],[[],8],[heads.map(h=>['t',h,3]),22]];
   let tot=0;
-  for(const d of ds){const m=dur(d.start,d.end);tot+=m;const runs=workRuns(d,via);let lines=runs.filter(r=>r[1]||r[0].startsWith('\n')).length+d.groups.length-1;
+  for(const d of ds){const m=dur(d.start,d.end);tot+=m;const runs=workRuns(d);let lines=runs.filter(r=>r[1]||r[0].startsWith('\n')).length+d.groups.length-1;
     const c=[['t',cmp(d.date)+'\n'+WD[parse(d.date).getDay()],1],['t',t12(d.start),1],['t',t12(d.end),1],['t',fmtH(m),1],['t',d.loc.toUpperCase(),1],runs.length?['r',runs,2]:['t','',2]];
+    if(via)c.push(['t',viaText(d),2]);
     if(wr){const n=rcNames(d);c.push(['t',n.join('\n'),2]);lines=Math.max(lines,n.length)}
     if(wn){c.push(['t',d.notes,2]);lines=Math.max(lines,d.notes.split('\n').length)}
     rows.push([c,Math.max(2,lines)*15+6])}
