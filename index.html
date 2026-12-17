@@ -103,6 +103,16 @@ button,input,select,textarea{font:inherit;color:inherit}
 .rc img{width:56px;height:56px;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:zoom-in;flex:none}
 .fileb{display:inline-flex;align-items:center;gap:6px;background:var(--fill);border-radius:8px;min-height:36px;padding:2px 12px;font-size:14px;cursor:pointer;white-space:nowrap;flex:none}
 .fileb input{display:none}
+.rcb{display:flex;flex-direction:column;align-items:center;gap:3px;flex:none}
+.rcb input.amt{width:74px;font-size:13px;text-align:center;border:1px solid var(--line);border-radius:7px;padding:3px 4px;background:var(--bg);color:var(--ink);min-height:28px}
+.sent{font-size:10px;font-weight:700;letter-spacing:.04em;border-radius:9px;padding:1px 6px;margin-right:6px;background:var(--inv);color:var(--invink);vertical-align:1px}
+.wide{width:100%;min-height:46px;font-size:16px;margin:10px 0 4px}
+.banner{font-size:13px;color:var(--mute);padding:8px 2px 0}
+.iss{padding:10px 16px;font-size:14px;border-top:1px solid var(--line)}.iss:first-child{border-top:0}
+.ok{color:var(--ink)}
+.ask{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 16px;border-top:1px solid var(--line);font-size:14px}
+.btn:disabled{opacity:.45;cursor:default}
+select{font-size:16px;background:var(--fill);border:0;border-radius:8px;padding:6px 8px;color:var(--ink)}
 textarea{resize:vertical;min-height:80px;line-height:1.4}
 .say{display:flex;gap:8px;align-items:center;padding:8px 16px 12px;flex-wrap:wrap}
 .say .sp{flex:1}
@@ -142,6 +152,7 @@ table.xl tr.t td{border:0;font-weight:700}
     <div class="nav">
       <h1>Time sheets</h1>
       <button type="button" id="newday" aria-label="New day" title="New day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button type="button" id="opens" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
       <button type="button" id="openx" aria-label="Timesheet" title="Timesheet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button>
     </div>
     <div class="wrap">
@@ -175,6 +186,8 @@ table.xl tr.t td{border:0;font-weight:700}
     <div class="grp">
       <div class="row"><span class="lb">Days</span><span id="xn"></span></div>
       <div class="row"><span class="lb">Total</span><span id="xh"></span></div>
+      <div class="row" id="xrcrow"><span class="lb">Receipts</span><span id="xrc"></span></div>
+      <div class="row" id="xsrow"><label for="xs" id="xslab">Leave out days already sent</label><input type="checkbox" id="xs" checked></div>
     </div>
     <div class="ghd">Include</div>
     <div class="grp">
@@ -182,9 +195,47 @@ table.xl tr.t td{border:0;font-weight:700}
       <div class="row"><label for="xr">Receipt photos (sent as separate pictures)</label><input type="checkbox" id="xr" checked></div>
       <div class="row"><label for="xno">Notes</label><input type="checkbox" id="xno"></div>
     </div>
-    <div class="grp"><div class="row"><button type="button" class="btn pri" id="xdl">Create Excel timesheet</button><span class="note" id="xmsg"></span></div></div>
+    <div class="ghd">1. Review</div>
+    <div class="grp">
+      <div id="xiss"></div>
+      <div class="row"><button type="button" class="btn" id="xdl">Create Excel to check</button><span class="note" id="xmsg"></span></div>
+      <div class="row"><label for="xok">I’ve reviewed this timesheet</label><input type="checkbox" id="xok"></div>
+    </div>
+    <div class="ghd">2. Send</div>
+    <div class="grp">
+      <div class="row"><input id="xem" type="email" placeholder="Employer’s email" aria-label="Employer’s email" autocomplete="off"></div>
+      <div class="row"><button type="button" class="btn pri" id="xmail" disabled>✉ Email timesheet</button><span class="note" id="xmailmsg"></span></div>
+      <div class="ask hide" id="xask"><span id="xasktxt"></span><button type="button" class="btn pri" id="xyes">Mark as sent</button><button type="button" class="btn" id="xno2">Not now</button></div>
+      <div class="row"><button type="button" class="btn" id="xsent">Mark these days as sent</button></div>
+    </div>
+    <div class="msg">In the app, the Excel file and receipt photos are attached to the email automatically. Here, the file downloads and an email opens for you to attach it. Sent days show SENT so nothing is billed twice.</div>
     <div class="ghd">What her employer receives</div>
     <div class="sheetbg scroll"><table class="xl" id="xprev"></table></div>
+  </div>
+</dialog>
+<dialog id="sdlg" aria-label="Settings">
+  <div class="sheetnav"><span style="width:60px"></span><h2>Settings</h2><button type="button" class="tb" id="sclose">Done</button></div>
+  <div class="wrap">
+    <div class="ghd">Employer</div>
+    <div class="grp">
+      <div class="row"><input id="sname" placeholder="Name" aria-label="Employer name" autocomplete="off"></div>
+      <div class="row"><input id="semail" type="email" placeholder="Email" aria-label="Employer email" autocomplete="off"></div>
+    </div>
+    <div class="msg">Timesheets are emailed here after she reviews them.</div>
+    <div class="ghd">Reminder</div>
+    <div class="grp">
+      <div class="row"><label for="srem">Remind me to log the day</label><input type="checkbox" id="srem"></div>
+      <div class="row"><label for="sat">At</label><input class="hm" id="sat" inputmode="numeric" placeholder="HH:MM" maxlength="5" autocomplete="off" aria-label="Reminder time, 24-hour"></div>
+    </div>
+    <div class="msg">In the app: a notification “Log today?” at this time, only on days with nothing saved yet.</div>
+    <div class="ghd">Backup</div>
+    <div class="grp">
+      <div class="row"><span class="lb">Folder</span><span>iCloud Drive › NK Time Sheets</span></div>
+      <div class="row"><label for="smode">Back up</label><select id="smode"><option value="dayEnd">At the end of each day</option><option value="twiceWeekly">Twice a week</option></select></div>
+      <div class="row"><span class="lb">Last backup</span><span id="slast">Not yet</span></div>
+      <div class="row"><button type="button" class="btn" id="sback">Back up now</button><span class="sp"></span></div>
+    </div>
+    <div class="msg">In the app she picks an iCloud Drive folder once. After that it saves a full copy, an Excel sheet of every day and the receipt photos there automatically, so it’s on her Mac too and safe if the phone is lost. Here, “Back up now” downloads the backup file.</div>
   </div>
 </dialog>
 <dialog id="viewer"><div class="sheetnav"><span style="width:60px"></span><h2>Receipt</h2><button type="button" class="tb" id="vclose">Done</button></div><img id="vimg" alt="Receipt"></dialog>
@@ -225,9 +276,15 @@ const SAMPLE=()=>[
   {cat:'CLOSET',via:'In person',items:T(['Sort By Categories','Clean']),rc:[]},
   {cat:'CLEANING',via:'Phone call',items:T(['Call Cleaner','Coordinate Deep Cleaning']),rc:[]}]}
 ];
-const S={days:[],lib:{},places:['Florida'],methods:VIA.slice(),cur:null,range:'month',selMode:false,sel:new Set(),mt:null};
+const S={days:[],lib:{},places:['Florida'],methods:VIA.slice(),cur:null,range:'month',selMode:false,sel:new Set(),mt:null,set:{name:'',email:'',remind:true,at:1140,mode:'dayEnd',last:null}};
+const money=v=>'$'+Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const nowMin=()=>{const n=new Date();return(Math.round((n.getHours()*60+n.getMinutes())/5)*5)%1440};
+/* how often each task / category has been used, for ordering the one-tap chips */
+function uses(){const t={},c={};for(const d of S.days)for(const g of d.groups){c[g.cat]=(c[g.cat]||0)+1;for(const i of g.items){const k=g.cat+'|'+i.t.toLowerCase();t[k]=(t[k]||0)+1}}return{t,c}}
+/* a drawn receipt for the sample data */
+function sampleReceipt(store,lines,total){const c=document.createElement('canvas');c.width=240;c.height=340;const x=c.getContext('2d');x.fillStyle='#fdfdf8';x.fillRect(0,0,240,340);x.fillStyle='#222';x.font='bold 20px monospace';x.textAlign='center';x.fillText(store,120,36);x.font='12px monospace';x.fillText('Store #0412',120,56);x.textAlign='left';let y=92;for(const[n,v]of lines){x.fillText(n,18,y);x.textAlign='right';x.fillText(v,222,y);x.textAlign='left';y+=22}x.fillText('-'.repeat(28),18,y);y+=26;x.font='bold 15px monospace';x.fillText('TOTAL',18,y);x.textAlign='right';x.fillText(total,222,y);return c.toDataURL('image/jpeg',.8)}
 function buildLib(){S.lib={};for(const d of S.days)for(const g of d.groups){const a=S.lib[g.cat]||(S.lib[g.cat]=[]);for(const i of g.items)if(!i.sub&&!a.includes(i.t))a.push(i.t)}}
-function reset(){S.days=SAMPLE().map(d=>(d.saved=true,d));buildLib();S.methods=VIA.slice();S.selMode=false;S.sel.clear();S.cur=S.days[2];S.range='month';render()}
+function reset(){S.days=SAMPLE().map(d=>(d.saved=true,d));S.days.forEach(d=>{if(d.date<'2026-12-03')d.sent='2026-12-03'});{const g=S.days.flatMap(d=>d.groups).find(g=>g.cat==='PURCHASE GROCERIES');if(g)g.rc.push({u:sampleReceipt('GROCERY MART',[['Milk','4.29'],['Eggs','5.49'],['Bread','3.99'],['Fruit','12.80'],['Water x2','9.98'],['Tax','0.00']],'36.55'),store:'Grocery Mart',amt:36.55})}buildLib();S.methods=VIA.slice();S.selMode=false;S.sel.clear();S.cur=S.days[2];S.range='month';render()}
 const curDay=()=>S.cur&&S.days.includes(S.cur)?S.cur:null;
 const isEmpty=d=>d.start==null&&d.end==null&&!d.groups.length&&!d.notes&&!d.loc;
 
@@ -247,7 +304,7 @@ function drawList(){
   $('#tot').textContent=fmtH(tot);
   $('#totsub').textContent=ds.length+(ds.length===1?' day':' days')+' · '+(tot/60).toFixed(2)+' hours';
   $('#days').innerHTML=ds.length?ds.map(d=>{const i=S.days.indexOf(d);const head=[[t12(d.start),t12(d.end)].filter(Boolean).join(' – '),d.loc.toUpperCase()].filter(Boolean).join(' · ');
-    return `<button type="button" class="day" data-i="${i}" aria-current="${d===S.cur}"><div class="d">${cmp(d.date)}<small>${WD[parse(d.date).getDay()]}</small></div><div class="c">${d.saved?'':'<span class="draft">DRAFT</span>'}${head?`<strong>${esc(head)}</strong>`:''}<span>${esc(d.groups.map(g=>g.cat).join(', ')||'No categories yet')}</span></div><div class="h">${fmtH(dur(d.start,d.end))}</div></button>`}).join('')
+    return `<button type="button" class="day" data-i="${i}" aria-current="${d===S.cur}"><div class="d">${cmp(d.date)}<small>${WD[parse(d.date).getDay()]}</small></div><div class="c">${d.sent?'<span class="sent">SENT</span>':d.saved?'':'<span class="draft">DRAFT</span>'}${head?`<strong>${esc(head)}</strong>`:''}<span>${esc(d.groups.map(g=>g.cat).join(', ')||'No categories yet')}</span></div><div class="h">${fmtH(dur(d.start,d.end))}</div></button>`}).join('')
    :`<div class="empty">No saved days in these dates.<br>Tap + to start today.</div>`;
 }
 $('#rng').onclick=e=>{const b=e.target.closest('[data-r]');if(b){S.range=b.dataset.r;drawList()}};
@@ -263,9 +320,13 @@ function drawEd(){
   $('#deld').classList.toggle('hide',!d);
   if(!d){$('#dtitle').textContent='';$('#ed').innerHTML='<div class="empty" style="padding-top:20vh"><svg viewBox="0 0 100 100" width="80" height="80"><rect width="100" height="100" rx="24" fill="currentColor"/><path d="M27 72V28L55 72V28M77 28L57 50L77 72" fill="none" stroke="var(--bg)" stroke-width="3.4"/></svg><p style="font-size:28px;font-weight:200;color:var(--ink);margin:14px 0 4px">Neat Knacks</p>Pick a day, or start today’s entry.<p><button type="button" class="btn pri" id="starttoday">Start today</button></p></div>';$('#starttoday').onclick=()=>$('#newday').click();return}
   const used=new Set(d.groups.map(g=>g.cat));
-  const free=Object.keys(S.lib).filter(c=>!used.has(c)).sort();
+  const U=uses();
+  const free=Object.keys(S.lib).filter(c=>!used.has(c)).sort((a,b)=>(U.c[b]||0)-(U.c[a]||0)||a.localeCompare(b));
+  const today=d.date===ymd(new Date())&&(d.start==null||d.end==null);
   $('#ed').innerHTML=`
   <div class="grp"><div class="hero"><div class="dt" id="hdt"></div><div class="hr" id="hhr"></div></div></div>
+  ${today?`<button type="button" class="btn pri wide" id="startend">${d.start==null?'▶ Start day · '+toTime(nowMin()):'■ End day · '+toTime(nowMin())}</button>`:''}
+  ${d.sent?`<div class="banner">✈ Sent to the employer on ${cmp(d.sent)}. Changes now won’t be on that timesheet.</div>`:''}
   <div class="ghd">When and where</div>
   <div class="grp">
     <div class="row"><label for="fd">Date</label><span class="dfield"><input id="fd" class="usd" inputmode="numeric" placeholder="MM/DD/YYYY" maxlength="10" autocomplete="off" aria-label="Date (MM/DD/YYYY)" value="${cmp(d.date)}"><button type="button" class="ic cal" data-cal="fd" aria-label="Pick date from a calendar">📅</button><input type="date" class="natd" data-for="fd" tabindex="-1" aria-hidden="true"></span></div>
@@ -279,14 +340,14 @@ function drawEd(){
     <div class="say"><button type="button" class="btn" id="speak" title="In the app this uses the microphone">🎙 Speak</button><span class="sp"></span><button type="button" class="btn pri" id="fill">Fill in</button></div>
     <div class="msg" id="smsg">In the app, Speak listens and types for her. In this demo, type or use your keyboard’s mic.</div>
   </div>
-  ${d.groups.map((g,gi)=>{const have=new Set(g.items.map(i=>i.t.toLowerCase()));const sug=(S.lib[g.cat]||[]).filter(t=>!have.has(t.toLowerCase())).slice(0,12);return`
+  ${d.groups.map((g,gi)=>{const have=new Set(g.items.map(i=>i.t.toLowerCase()));const sug=(S.lib[g.cat]||[]).filter(t=>!have.has(t.toLowerCase())).map((t,i)=>[t,i]).sort((a,b)=>(U.t[g.cat+'|'+b[0].toLowerCase()]||0)-(U.t[g.cat+'|'+a[0].toLowerCase()]||0)||a[1]-b[1]).map(x=>x[0]).slice(0,12);return`
   <div class="grp" data-g="${gi}">
     <div class="row"><input class="cat" data-f="cat" value="${esc(g.cat)}" aria-label="Category"><button type="button" class="ic" data-a="up" title="Move up" aria-label="Move up" ${gi?'':'disabled'}>↑</button><button type="button" class="ic" data-a="rmg" title="Remove category" aria-label="Remove category">✕</button></div>
     <div class="row vrow"><span class="vlabel">Instructions by · applies to every task below unless a task says otherwise</span><div class="vchips" role="group" aria-label="Instructions by">${['',...S.methods].map(v=>`<button type="button" data-a="via" data-v="${esc(v)}" aria-pressed="${g.via===v}">${v?esc(v):'—'}</button>`).join('')}<button type="button" data-a="vother">Other…</button></div></div>
     ${g.items.map((it,ii)=>`<div class="row task${it.sub?' sub':''}" data-i="${ii}">${S.selMode?`<input type="checkbox" class="ck" data-f="sel" aria-label="Select task" ${S.sel.has(gi+':'+ii)?'checked':''}>`:''}<input data-f="item" value="${esc(it.t)}" aria-label="Task"><button type="button" class="vtag ${it.via?'':'inh'}${!it.via&&!g.via?' none':''}" data-a="vtask" title="How this instruction came in">${esc(it.via||g.via||'How?')}</button><button type="button" class="ic" data-a="ind" title="${it.sub?'Outdent':'Indent'}" aria-label="Indent">${it.sub?'⇤':'⇥'}</button><button type="button" class="ic" data-a="rmi" aria-label="Remove task">✕</button></div>`).join('')}
     <div class="row"><input data-f="new" placeholder="Add a task" aria-label="Add a task"><button type="button" class="lnk" data-a="addi">Add</button></div>
     ${sug.length?`<div class="chips">${sug.map(t=>`<button type="button" data-a="sug" data-v="${esc(t)}">+ ${esc(t)}</button>`).join('')}</div>`:''}
-    <div class="rc">${g.rc.map((u,ri)=>`<img src="${u}" alt="Receipt" data-a="view" data-r="${ri}">`).join('')}<label class="fileb">🧾 Receipt<input type="file" accept="image/*" multiple data-f="file"></label></div>
+    <div class="rc">${g.rc.map((r,ri)=>`<div class="rcb"><img src="${r.u}" alt="Receipt${r.store?' from '+esc(r.store):''}" data-a="view" data-r="${ri}"><input class="amt" data-f="amt" data-r="${ri}" inputmode="decimal" placeholder="$ amount" aria-label="Receipt amount" value="${r.amt==null?'':money(r.amt)}"></div>`).join('')}<label class="fileb">🧾 Receipt<input type="file" accept="image/*" multiple data-f="file"></label></div>
   </div>`}).join('')}
   <div class="ghd">Add work</div>
   <div class="grp">
@@ -343,7 +404,8 @@ $('#ed').addEventListener('change',e=>{
   if(t.id==='fd'){const v=toIso(t.value);if(!v){if(t.value.trim())toast('Use MM/DD/YYYY, like '+cmp(d.date));t.value=cmp(d.date);return}t.value=cmp(v);if(v===d.date)return;const o=S.days.find(x=>x.date===v&&x!==d);if(o&&!isEmpty(o)){toast('There’s already a day for '+cmp(v)+'. Opening it.');leave();S.cur=o}else{if(o)S.days.splice(S.days.indexOf(o),1);d.date=v}refresh()}
   if(t.id==='floc'&&d.loc&&!S.places.includes(d.loc))S.places.push(d.loc);
   if(t.dataset.f==='sel'){const k=t.closest('[data-g]').dataset.g+':'+t.closest('[data-i]').dataset.i;t.checked?S.sel.add(k):S.sel.delete(k);drawSel();return}
-  if(t.dataset.f==='file'){const g=d.groups[+t.closest('[data-g]').dataset.g];for(const f of t.files)g.rc.push(URL.createObjectURL(f));refresh()}
+  if(t.dataset.f==='file'){const g=d.groups[+t.closest('[data-g]').dataset.g];for(const f of t.files)g.rc.push({u:URL.createObjectURL(f),store:'',amt:null});refresh();toast('In the app, the store and total are read from the photo. Here, type the amount.')}
+  if(t.dataset.f==='amt'){const g=d.groups[+t.closest('[data-g]').dataset.g],r=g.rc[+t.dataset.r],v=parseFloat(t.value.replace(/[$,\s]/g,''));r.amt=isFinite(v)?Math.round(v*100)/100:null;t.value=r.amt==null?'':money(r.amt)}
 });
 $('#ed').addEventListener('keydown',e=>{
   if(e.key!=='Enter')return;const t=e.target,d=curDay();
@@ -353,7 +415,8 @@ $('#ed').addEventListener('keydown',e=>{
 $('#ed').addEventListener('click',e=>{
   if(e.target.closest('#saveday')){saveDay();return}
   const d=curDay();if(!d)return;const b=e.target.closest('button,img');if(!b)return;
-  if(b.dataset.set){d[b.dataset.set]=Math.floor((new Date().getHours()*60+new Date().getMinutes())/15)*15;refresh();return}
+  if(b.dataset.set){d[b.dataset.set]=nowMin();refresh();return}
+  if(b.id==='startend'){if(d.start==null)d.start=nowMin();else d.end=nowMin();refresh();toast(d.end==null?'Started at '+toTime(d.start):'Ended at '+toTime(d.end));return}
   if(b.dataset.clr){d[b.dataset.clr]=null;refresh();return}
   if(b.id==='addc'){addGroup($('#fnew').value);refresh();return}
   if(b.dataset.c){addGroup(b.dataset.c);refresh();return}
@@ -432,27 +495,79 @@ function fill(){
 /* ---------- export ---------- */
 function xRange(q){const[a,b]=bounds(q);$('#xf').value=cmp(a);$('#xt').value=cmp(b);drawX()}
 const xv=s=>toIso($(s).value)||ymd(new Date());
-function xDays(){const a=xv('#xf'),b=xv('#xt');const[lo,hi]=a<=b?[a,b]:[b,a];return S.days.filter(d=>d.date>=lo&&d.date<=hi&&!isEmpty(d)).sort((x,y)=>x.date<y.date?-1:1)}
+function xAll(){const a=xv('#xf'),b=xv('#xt');const[lo,hi]=a<=b?[a,b]:[b,a];return S.days.filter(d=>d.date>=lo&&d.date<=hi&&!isEmpty(d)).sort((x,y)=>x.date<y.date?-1:1)}
+function xDays(){const all=xAll();return $('#xs').checked?all.filter(d=>!d.sent):all}
+const rcs=d=>d.groups.flatMap(g=>g.rc);
+const rcSum=d=>rcs(d).reduce((s,r)=>s+(r.amt||0),0);
+/* "1. Grocery Mart  $36.55": the number matches the photo's file name */
+const rcLines=d=>rcs(d).map((r,i)=>(i+1)+'. '+(r.store||'Receipt')+'  '+(r.amt==null?'amount?':money(r.amt)));
+function issues(ds){const L=x=>x.map(d=>cmp(d.date)).join(', '),o=[];let x;
+  if((x=ds.filter(d=>!d.saved)).length)o.push('Not saved as complete (Draft): '+L(x));
+  if((x=ds.filter(d=>d.start==null||d.end==null)).length)o.push('Missing start or end time: '+L(x));
+  if((x=ds.filter(d=>!d.groups.length)).length)o.push('No work listed: '+L(x));
+  if((x=ds.filter(d=>rcs(d).some(r=>r.amt==null))).length)o.push('Receipt without an amount: '+L(x));
+  if((x=ds.filter(d=>d.sent)).length)o.push('Already sent before: '+L(x));
+  return o}
 function workRuns(d){const r=[];d.groups.forEach((g,gi)=>{if(gi)r.push(['\n\n',0]);r.push([g.cat,1]);for(const i of g.items)if(i.t)r.push(['\n'+(i.sub?'        - ':'  - ')+i.t,0])});return r}
 /* one line per task, lined up with the Work done column */
-function viaText(d){return d.groups.map(g=>['',...g.items.filter(i=>i.t).map(i=>i.via||g.via||'')].join('\n')).join('\n\n')}
-function rcNames(d){const n=[];let k=0;for(const g of d.groups)for(const _ of g.rc)n.push(cmpf(d.date)+' '+g.cat.replace(/\//g,'-')+' '+(++k)+'.jpg');return n}
+function viaText(d){if(!d.groups.some(g=>g.via||g.items.some(i=>i.via)))return'';return d.groups.map(g=>['',...g.items.filter(i=>i.t).map(i=>i.via||g.via||'')].join('\n')).join('\n\n')}
+function rcNames(d){const n=[];let k=0;for(const g of d.groups)for(const _r of g.rc)n.push(cmpf(d.date)+' '+g.cat.replace(/\//g,'-')+' '+(++k)+'.jpg');return n}
 function drawX(){
-  const ds=xDays(),via=$('#xv').checked,wr=$('#xr').checked&&ds.some(d=>rcNames(d).length),wn=$('#xno').checked;
-  const tot=ds.reduce((s,d)=>s+dur(d.start,d.end),0);
+  const ds=xDays(),via=$('#xv').checked,wr=ds.some(d=>rcs(d).length),wn=$('#xno').checked;
+  const tot=ds.reduce((s,d)=>s+dur(d.start,d.end),0),spent=ds.reduce((s,d)=>s+rcSum(d),0),sentN=xAll().filter(d=>d.sent).length;
+  $('#xrcrow').classList.toggle('hide',!wr);$('#xrc').textContent=money(spent);
+  $('#xsrow').classList.toggle('hide',!sentN);$('#xslab').textContent='Leave out days already sent ('+sentN+')';
+  const is=issues(ds);$('#xiss').innerHTML=is.length?is.map(t=>`<div class="iss">⚠ ${esc(t)}</div>`).join(''):'<div class="iss ok">✓ Everything looks complete.</div>';
+  $('#xsent').textContent='Mark these '+ds.length+' day'+(ds.length===1?'':'s')+' as sent';$('#xsent').disabled=!ds.length;xMailState();
   $('#xn').textContent=ds.length;$('#xh').textContent=fmtH(tot)+'  ·  '+(tot/60).toFixed(2)+' h';
   const a=xv('#xf'),b=xv('#xt');
-  const heads=['Date','Start','End','Hours','Location','Work done'].concat(via?['Instructions by']:[],wr?['Receipts']:[],wn?['Notes']:[]);
+  const heads=['Date','Start','End','Hours','Location','Work done'].concat(via?['Instructions by']:[],wr?['Receipts','Receipts $']:[],wn?['Notes']:[]);
   $('#xprev').innerHTML=`<caption>Neat Knacks · Time sheet · ${cmp(a<=b?a:b)} – ${cmp(a<=b?b:a)}</caption><tr>${heads.map(h=>`<th>${h}</th>`).join('')}</tr>`+
-    ds.map(d=>`<tr><td>${cmp(d.date)}\n${WD[parse(d.date).getDay()]}</td><td>${t12(d.start)}</td><td>${t12(d.end)}</td><td>${fmtH(dur(d.start,d.end))}</td><td>${esc(d.loc.toUpperCase())}</td><td class="w">${workRuns(d).map(([t,b])=>b?`<b>${esc(t)}</b>`:esc(t)).join('')}</td>${via?`<td class="w v">${esc(viaText(d))}</td>`:''}${wr?`<td class="w">${esc(rcNames(d).join('\n'))}</td>`:''}${wn?`<td class="w">${esc(d.notes)}</td>`:''}</tr>`).join('')+
-    `<tr class="t"><td></td><td></td><td>TOTAL</td><td>${fmtH(tot)}</td><td>${(tot/60).toFixed(2)} h</td></tr>`;
+    ds.map(d=>`<tr><td>${cmp(d.date)}\n${WD[parse(d.date).getDay()]}</td><td>${t12(d.start)}</td><td>${t12(d.end)}</td><td>${fmtH(dur(d.start,d.end))}</td><td>${esc(d.loc.toUpperCase())}</td><td class="w">${workRuns(d).map(([t,b])=>b?`<b>${esc(t)}</b>`:esc(t)).join('')}</td>${via?`<td class="w v">${esc(viaText(d))}</td>`:''}${wr?`<td class="w">${esc(rcLines(d).join('\n'))}</td><td>${rcs(d).length?money(rcSum(d)):''}</td>`:''}${wn?`<td class="w">${esc(d.notes)}</td>`:''}</tr>`).join('')+
+    `<tr class="t"><td></td><td></td><td>TOTAL</td><td>${fmtH(tot)}</td><td>${(tot/60).toFixed(2)} h</td>${wr?`<td></td>${via?'<td></td>':''}<td></td><td>${money(spent)}</td>`:''}</tr>`;
   $('#xmsg').textContent='';
 }
-$('#openx').onclick=()=>{xRange(S.range==='all'?'month':S.range);$('#xdlg').showModal()};
+$('#openx').onclick=()=>{$('#xem').value=S.set.email;$('#xok').checked=false;$('#xask').classList.add('hide');$('#xmailmsg').textContent='';xRange(S.range==='all'?'month':S.range);$('#xdlg').showModal()};
 $('#xclose').onclick=()=>$('#xdlg').close();
 document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>xRange(b.dataset.q));
 ['#xf','#xt'].forEach(s=>$(s).addEventListener('change',()=>{const v=toIso($(s).value);if(!v&&$(s).value.trim())toast('Use MM/DD/YYYY');drawX();$(s).value=cmp(xv(s))}));
 ['#xv','#xr','#xno'].forEach(s=>$(s).addEventListener('change',drawX));
+$('#xs').addEventListener('change',()=>{$('#xok').checked=false;drawX()});
+function xMailState(){$('#xmail').disabled=!($('#xok').checked&&xDays().length&&/\S+@\S+\.\S+/.test($('#xem').value));$('#xmail').textContent='✉ Email timesheet'+(S.set.name?' to '+S.set.name:'')}
+$('#xok').addEventListener('change',xMailState);
+$('#xem').addEventListener('input',()=>{S.set.email=$('#xem').value.trim();xMailState()});
+async function downloadXlsx(){const{blob,name}=makeXlsx();
+  if(!DL){if(window.claude)return{name,ok:false};const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);return{name,ok:true}}
+  try{await DL.save({filename:name,data:blob});return{name,ok:true}}catch(e){return{name,ok:false}}}
+$('#xmail').onclick=async()=>{const ds=xDays();if(!ds.length)return;
+  const{name,ok}=await downloadXlsx();
+  const a=xv('#xf'),b=xv('#xt'),[lo,hi]=a<=b?[a,b]:[b,a],tot=ds.reduce((s,d)=>s+dur(d.start,d.end),0),spent=ds.reduce((s,d)=>s+rcSum(d),0);
+  let body='Hi'+(S.set.name?' '+S.set.name:'')+',\n\nAttached is my timesheet for '+cmp(lo)+' to '+cmp(hi)+': '+ds.length+' day'+(ds.length===1?'':'s')+', '+fmtH(tot)+' ('+(tot/60).toFixed(2)+' hours).';
+  if(spent)body+='\nReceipts: '+money(spent)+', photos attached.';
+  body+='\n\nThank you,\nNeat Knacks';
+  const href='mailto:'+encodeURIComponent($('#xem').value.trim())+'?subject='+encodeURIComponent('Neat Knacks timesheet '+cmp(lo)+' – '+cmp(hi))+'&body='+encodeURIComponent(body);
+  try{window.open(href,'_blank')||(location.href=href)}catch(_){}
+  $('#xmailmsg').textContent=ok?name+' downloaded. Attach it to the email that opened.':'An email opened. In the app the file is attached for her.';
+  askSent()};
+function askSent(){const n=xDays().length;$('#xasktxt').textContent='Mark '+n+' day'+(n===1?'':'s')+' as sent?';$('#xask').classList.remove('hide')}
+$('#xsent').onclick=askSent;
+$('#xno2').onclick=()=>$('#xask').classList.add('hide');
+$('#xyes').onclick=()=>{const ds=xDays(),t=ymd(new Date());ds.forEach(d=>d.sent=t);$('#xask').classList.add('hide');$('#xok').checked=false;drawList();drawEd();drawX();
+  toast('Marked '+ds.length+' day'+(ds.length===1?'':'s')+' as sent',()=>{ds.forEach(d=>delete d.sent);drawList();drawEd();drawX()})};
+
+/* ---------- settings ---------- */
+$('#opens').onclick=()=>{const s=S.set;$('#sname').value=s.name;$('#semail').value=s.email;$('#srem').checked=s.remind;$('#sat').value=toTime(s.at);$('#smode').value=s.mode;$('#slast').textContent=s.last||'Not yet';$('#sdlg').showModal()};
+$('#sclose').onclick=()=>$('#sdlg').close();
+$('#sname').addEventListener('input',e=>S.set.name=e.target.value.trim());
+$('#semail').addEventListener('input',e=>S.set.email=e.target.value.trim());
+$('#srem').addEventListener('change',e=>{S.set.remind=e.target.checked;toast(e.target.checked?'Reminder on: '+toTime(S.set.at)+' on days with nothing saved':'Reminder off')});
+$('#sat').addEventListener('change',e=>{const v=fromTime(e.target.value);if(v==null)toast('Use 24-hour time, like 19:00');else S.set.at=v;e.target.value=toTime(S.set.at)});
+$('#smode').addEventListener('change',e=>S.set.mode=e.target.value);
+$('#sback').onclick=async()=>{
+  const data={version:1,made:new Date().toISOString(),days:S.days.filter(d=>!isEmpty(d)).map(d=>({date:d.date,start:d.start,end:d.end,location:d.loc,notes:d.notes,completed:!!d.saved,sentOn:d.sent||null,groups:d.groups.map(g=>({category:g.cat,via:g.via,items:g.items.map(i=>({text:i.t,isSub:i.sub,via:i.via})),receipts:g.rc.map(r=>({store:r.store,amount:r.amt}))}))})),methods:S.methods,places:S.places};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),name='NK Time Sheets backup '+cmpf(ymd(new Date()))+'.json';
+  let ok=false;if(DL){try{await DL.save({filename:name,data:blob});ok=true}catch(_){}}else if(!window.claude){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();ok=true}
+  const n=new Date();S.set.last=cmp(ymd(n))+' '+toTime(n.getHours()*60+n.getMinutes());$('#slast').textContent=S.set.last;toast(ok?'Backed up: '+name:'Backed up (in the app this goes to iCloud Drive)')};
 /* calendar buttons open the phone's own date picker; the field still shows MM/DD/YYYY */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-cal]');if(!b)return;const n=b.parentElement.querySelector('.natd'),f=document.getElementById(b.dataset.cal);n.value=toIso(f.value)||ymd(new Date());try{n.showPicker()}catch(_){n.focus();n.click()}});
 document.addEventListener('change',e=>{const n=e.target;if(!n.classList||!n.classList.contains('natd')||!n.value)return;const f=document.getElementById(n.dataset.for);f.value=cmp(n.value);f.dispatchEvent(new Event('change',{bubbles:true}))});
@@ -463,19 +578,19 @@ const colL=i=>{let n=i+1,s='';while(n>0){const m=(n-1)%26;s=String.fromCharCode(
 const HEAD='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
 const STY='<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="4"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF111111"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFBBBBBB"/></left><right style="thin"><color rgb="FFBBBBBB"/></right><top style="thin"><color rgb="FFBBBBBB"/></top><bottom style="thin"><color rgb="FFBBBBBB"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="top" wrapText="1"/></xf><xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
 function sheetXML(){
-  const ds=xDays(),via=$('#xv').checked,wr=$('#xr').checked&&ds.some(d=>rcNames(d).length),wn=$('#xno').checked;
+  const ds=xDays(),via=$('#xv').checked,wr=ds.some(d=>rcs(d).length),wn=$('#xno').checked;
   const a=xv('#xf'),b=xv('#xt');const[lo,hi]=a<=b?[a,b]:[b,a];
-  const heads=['Date','Start','End','Hours','Location','Work done'].concat(via?['Instructions by']:[],wr?['Receipts']:[],wn?['Notes']:[]);
-  const widths=[14,11,11,10,13,60].concat(via?[18]:[],wr?[28]:[],wn?[32]:[]);
+  const heads=['Date','Start','End','Hours','Location','Work done'].concat(via?['Instructions by']:[],wr?['Receipts','Receipts $']:[],wn?['Notes']:[]);
+  const widths=[14,11,11,10,13,60].concat(via?[18]:[],wr?[30,12]:[],wn?[32]:[]);
   const rows=[[[['t','Neat Knacks · Time sheet · '+cmp(lo)+' – '+cmp(hi),5]],24],[[],8],[heads.map(h=>['t',h,3]),22]];
-  let tot=0;
+  let tot=0,spent=0;
   for(const d of ds){const m=dur(d.start,d.end);tot+=m;const runs=workRuns(d);let lines=runs.filter(r=>r[1]||r[0].startsWith('\n')).length+d.groups.length-1;
     const c=[['t',cmp(d.date)+'\n'+WD[parse(d.date).getDay()],1],['t',t12(d.start),1],['t',t12(d.end),1],['t',fmtH(m),1],['t',d.loc.toUpperCase(),1],runs.length?['r',runs,2]:['t','',2]];
     if(via)c.push(['t',viaText(d),2]);
-    if(wr){const n=rcNames(d);c.push(['t',n.join('\n'),2]);lines=Math.max(lines,n.length)}
+    if(wr){const n=rcLines(d);spent+=rcSum(d);c.push(['t',n.join('\n'),2],['t',n.length?money(rcSum(d)):'',1]);lines=Math.max(lines,n.length)}
     if(wn){c.push(['t',d.notes,2]);lines=Math.max(lines,d.notes.split('\n').length)}
     rows.push([c,Math.max(2,lines)*15+6])}
-  rows.push([[],null]);rows.push([[['e'],['e'],['t','TOTAL',4],['t',fmtH(tot),4],['t',(tot/60).toFixed(2)+' h',4]],20]);
+  rows.push([[],null]);{const tr=[['e'],['e'],['t','TOTAL',4],['t',fmtH(tot),4],['t',(tot/60).toFixed(2)+' h',4]];if(wr){const ci=heads.indexOf('Receipts $');while(tr.length<ci)tr.push(['e']);tr.push(['t',money(spent),4])}rows.push([tr,20])}
   let x=HEAD+'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0"><pane ySplit="3" topLeftCell="A4" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>'+widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')+'</cols><sheetData>';
   rows.forEach(([cells,h],ri)=>{const r=ri+1;x+=`<row r="${r}"`+(h?` ht="${h}" customHeight="1"`:'')+'>';cells.forEach((c,ci)=>{const ref=colL(ci)+r;
     if(c[0]==='t')x+=`<c r="${ref}" s="${c[2]}" t="inlineStr"><is><t xml:space="preserve">${xe(c[1])}</t></is></c>`;
@@ -499,7 +614,7 @@ function zip(files){
 let DL=null;
 $('#xdl').onclick=async()=>{
   if(!xDays().length){$('#xmsg').textContent='No days in these dates.';return}
-  const{blob,name}=makeXlsx();
+  const{blob,name}=makeXlsx();$('#xok').focus();
   if(!DL){
     if(window.claude){$('#xmsg').textContent='Downloading isn’t available in this view; the preview below shows the file.';return}
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
