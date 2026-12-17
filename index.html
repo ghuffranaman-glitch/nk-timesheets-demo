@@ -47,7 +47,13 @@ button,input,select,textarea{font:inherit;color:inherit}
 .row:first-child{border-top:0}
 .row>label,.row>.lb{flex:1}
 .row input:not([type=checkbox]),.row select,.row textarea{border:0;background:transparent;font-size:16px;min-height:36px;padding:4px 0;width:100%;outline-offset:0}
-.row input[type=time],.row input[type=date]{width:auto;background:var(--fill);border-radius:8px;padding:4px 10px;text-align:center}
+.row input.hm,.row input.usd{width:7.2em;flex:none;background:var(--fill);border-radius:8px;padding:4px 10px;text-align:center;font-variant-numeric:tabular-nums}
+.row input.hm{width:4.6em}
+.row input.bad{outline:2px solid #c00}
+.dfield{display:inline-flex;align-items:center;gap:2px;position:relative;margin-left:auto}
+.natd{position:absolute;right:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0}
+.savewrap{padding:6px 0 30px}.savewrap .btn{width:100%;min-height:50px;font-size:17px}.savewrap .msg{text-align:center;margin-top:8px}
+.draft{font-size:10px;font-weight:700;letter-spacing:.04em;border:1px solid currentColor;border-radius:9px;padding:0 5px;margin-right:6px;color:var(--mute);vertical-align:1px}
 .day{width:100%;text-align:left;border:0;background:var(--card);color:inherit;cursor:pointer;display:grid;grid-template-columns:86px minmax(0,1fr) auto;gap:10px;padding:10px 14px;border-top:1px solid var(--line);font-size:15px}
 .day:first-child{border-top:0}
 .day[aria-current=true]{background:var(--sel)}
@@ -126,7 +132,7 @@ table.xl tr.t td{border:0;font-weight:700}
 <body>
 <div class="top">
   <svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#fff"/><path d="M27 72V28L55 72V28M77 28L57 50L77 72" fill="none" stroke="#000" stroke-width="3.4" stroke-linecap="square"/></svg>
-  <div><b>NK Time Sheets</b> <span class="lg">· demo of the iPhone and Mac app. Sample days are made up; changes here are not saved.</span><span class="sh">· demo, not saved</span></div>
+  <div><b>NK Time Sheets</b> <span class="lg">· demo of the iPhone and Mac app. Sample days are made up; changes reset when the page is closed.</span><span class="sh">· demo</span></div>
   <div class="sp"></div>
   <button type="button" id="reset">Reset demo</button>
 </div>
@@ -163,8 +169,8 @@ table.xl tr.t td{border:0;font-weight:700}
     <div class="ghd">Dates</div>
     <div class="grp">
       <div class="chips" style="border:0"><button type="button" data-q="month">This month</button><button type="button" data-q="last">Last month</button><button type="button" data-q="week">This week</button></div>
-      <div class="row"><label for="xf">From</label><input type="date" id="xf"></div>
-      <div class="row"><label for="xt">To</label><input type="date" id="xt"></div>
+      <div class="row"><label for="xf">From</label><span class="dfield"><input id="xf" class="usd" inputmode="numeric" placeholder="MM/DD/YYYY" maxlength="10" autocomplete="off" aria-label="From (MM/DD/YYYY)" value=""><button type="button" class="ic cal" data-cal="xf" aria-label="Pick from from a calendar">📅</button><input type="date" class="natd" data-for="xf" tabindex="-1" aria-hidden="true"></span></div>
+      <div class="row"><label for="xt">To</label><span class="dfield"><input id="xt" class="usd" inputmode="numeric" placeholder="MM/DD/YYYY" maxlength="10" autocomplete="off" aria-label="To (MM/DD/YYYY)" value=""><button type="button" class="ic cal" data-cal="xt" aria-label="Pick to from a calendar">📅</button><input type="date" class="natd" data-for="xt" tabindex="-1" aria-hidden="true"></span></div>
     </div>
     <div class="grp">
       <div class="row"><span class="lb">Days</span><span id="xn"></span></div>
@@ -194,12 +200,14 @@ const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const WD=['SUNDAY','MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY'];
-const cmp=s=>s.replace(/-/g,'');
+const cmp=s=>{const[y,m,d]=s.split('-');return m+'/'+d+'/'+y};            /* 12/03/2026: American order, the day's ID */
+const cmpf=s=>cmp(s).replace(/\//g,'-');                                     /* 12-03-2026 for file names */
+const toIso=v=>{const m=String(v).trim().match(/^(\d{1,2})[\/.\- ](\d{1,2})[\/.\- ](\d{4}|\d{2})$/);if(!m)return null;const y=m[3].length===2?2000+ +m[3]:+m[3],mo=+m[1],d=+m[2];const t=new Date(y,mo-1,d);return t.getMonth()===mo-1&&t.getDate()===d?ymd(t):null};
 const dur=(a,b)=>{if(a==null||b==null)return 0;let d=b-a;if(d<0)d+=1440;return d};
 const fmtH=m=>Math.floor(m/60)+'h '+pad(m%60)+'m';
-const t12=m=>{if(m==null)return'';const h=Math.floor(m/60),mm=m%60;return(h%12||12)+':'+pad(mm)+(h>=12?' PM':' AM')};
+const t12=m=>m==null?'':pad(Math.floor(m/60))+':'+pad(m%60);   /* 24-hour */
 const toTime=m=>m==null?'':pad(Math.floor(m/60))+':'+pad(m%60);
-const fromTime=v=>{if(!v)return null;const[h,m]=v.split(':').map(Number);return h*60+m};
+const fromTime=v=>{const x=String(v||'').trim().replace(/[.h ]/,':');let m=x.match(/^(\d{1,2}):(\d{2})$/)||x.match(/^(\d{1,2})(\d{2})$/)||x.match(/^(\d{1,2})()$/);if(!m)return null;const h=+m[1],mm=+(m[2]||0);return h<24&&mm<60?h*60+mm:null};
 const VIA=['Text','WhatsApp','Phone call','Voicemail','Email','In person'];
 const T=x=>x.map(t=>typeof t==='string'?{t,sub:false,via:''}:{t:t[0],sub:true,via:''});
 
@@ -219,7 +227,7 @@ const SAMPLE=()=>[
 ];
 const S={days:[],lib:{},places:['Florida'],methods:VIA.slice(),cur:null,range:'month',selMode:false,sel:new Set(),mt:null};
 function buildLib(){S.lib={};for(const d of S.days)for(const g of d.groups){const a=S.lib[g.cat]||(S.lib[g.cat]=[]);for(const i of g.items)if(!i.sub&&!a.includes(i.t))a.push(i.t)}}
-function reset(){S.days=SAMPLE();buildLib();S.methods=VIA.slice();S.selMode=false;S.sel.clear();S.cur=S.days[2];S.range='month';render()}
+function reset(){S.days=SAMPLE().map(d=>(d.saved=true,d));buildLib();S.methods=VIA.slice();S.selMode=false;S.sel.clear();S.cur=S.days[2];S.range='month';render()}
 const curDay=()=>S.cur&&S.days.includes(S.cur)?S.cur:null;
 const isEmpty=d=>d.start==null&&d.end==null&&!d.groups.length&&!d.notes&&!d.loc;
 
@@ -239,7 +247,7 @@ function drawList(){
   $('#tot').textContent=fmtH(tot);
   $('#totsub').textContent=ds.length+(ds.length===1?' day':' days')+' · '+(tot/60).toFixed(2)+' hours';
   $('#days').innerHTML=ds.length?ds.map(d=>{const i=S.days.indexOf(d);const head=[[t12(d.start),t12(d.end)].filter(Boolean).join(' – '),d.loc.toUpperCase()].filter(Boolean).join(' · ');
-    return `<button type="button" class="day" data-i="${i}" aria-current="${d===S.cur}"><div class="d">${cmp(d.date)}<small>${WD[parse(d.date).getDay()]}</small></div><div class="c">${head?`<strong>${esc(head)}</strong>`:''}<span>${esc(d.groups.map(g=>g.cat).join(', ')||'No categories yet')}</span></div><div class="h">${fmtH(dur(d.start,d.end))}</div></button>`}).join('')
+    return `<button type="button" class="day" data-i="${i}" aria-current="${d===S.cur}"><div class="d">${cmp(d.date)}<small>${WD[parse(d.date).getDay()]}</small></div><div class="c">${d.saved?'':'<span class="draft">DRAFT</span>'}${head?`<strong>${esc(head)}</strong>`:''}<span>${esc(d.groups.map(g=>g.cat).join(', ')||'No categories yet')}</span></div><div class="h">${fmtH(dur(d.start,d.end))}</div></button>`}).join('')
    :`<div class="empty">No saved days in these dates.<br>Tap + to start today.</div>`;
 }
 $('#rng').onclick=e=>{const b=e.target.closest('[data-r]');if(b){S.range=b.dataset.r;drawList()}};
@@ -249,7 +257,7 @@ $('#newday').onclick=()=>{leave();const t=ymd(new Date());let d=S.days.find(x=>x
 $('#back').onclick=()=>{S.selMode=false;S.sel.clear();drawSel();leave();$('#app').dataset.v='list';drawList()};
 
 /* ---------- editor ---------- */
-function hero(){const d=curDay();if(!d)return;$('#hdt').innerHTML=cmp(d.date)+'<small>'+WD[parse(d.date).getDay()]+'</small>';$('#hhr').innerHTML=fmtH(dur(d.start,d.end))+'<small>hours</small>';$('#dtitle').textContent=cmp(d.date)}
+function hero(){const d=curDay();if(!d)return;$('#hdt').innerHTML=cmp(d.date)+'<small>'+WD[parse(d.date).getDay()]+'</small>';$('#hhr').innerHTML=fmtH(dur(d.start,d.end))+'<small>hours</small>';$('#dtitle').textContent=cmp(d.date);const sb=$('#saveday');if(sb){sb.disabled=isEmpty(d);$('#savehint').textContent=saveHint(d)}}
 function drawEd(){
   const d=curDay();
   $('#deld').classList.toggle('hide',!d);
@@ -260,14 +268,14 @@ function drawEd(){
   <div class="grp"><div class="hero"><div class="dt" id="hdt"></div><div class="hr" id="hhr"></div></div></div>
   <div class="ghd">When and where</div>
   <div class="grp">
-    <div class="row"><label for="fd">Date</label><input type="date" id="fd" value="${d.date}"></div>
-    ${['start','end'].map(k=>`<div class="row"><label for="f${k}">${k==='start'?'Start':'End'}</label>${d[k]==null?`<button type="button" class="lnk" data-set="${k}">Add time</button>`:`<input type="time" id="f${k}" data-k="${k}" value="${toTime(d[k])}"><button type="button" class="ic" data-clr="${k}" aria-label="Clear time">⊗</button>`}</div>`).join('')}
+    <div class="row"><label for="fd">Date</label><span class="dfield"><input id="fd" class="usd" inputmode="numeric" placeholder="MM/DD/YYYY" maxlength="10" autocomplete="off" aria-label="Date (MM/DD/YYYY)" value="${cmp(d.date)}"><button type="button" class="ic cal" data-cal="fd" aria-label="Pick date from a calendar">📅</button><input type="date" class="natd" data-for="fd" tabindex="-1" aria-hidden="true"></span></div>
+    ${['start','end'].map(k=>`<div class="row"><label for="f${k}">${k==='start'?'Start':'End'}</label>${d[k]==null?`<button type="button" class="lnk" data-set="${k}">Add time</button>`:`<input class="hm" id="f${k}" data-k="${k}" inputmode="numeric" placeholder="HH:MM" maxlength="5" autocomplete="off" aria-label="${k==='start'?'Start':'End'} time, 24-hour" value="${toTime(d[k])}"><button type="button" class="ic" data-clr="${k}" aria-label="Clear time">⊗</button>`}</div>`).join('')}
     <div class="row"><input id="floc" placeholder="Location" value="${esc(d.loc)}" list="pl" aria-label="Location"></div>
   </div>
   <datalist id="pl">${S.places.map(p=>`<option value="${esc(p)}">`).join('')}</datalist>
   <div class="ghd">Say or type the day</div>
   <div class="grp">
-    <div class="row"><textarea id="fsay" aria-label="Say or type the day" placeholder="e.g. Today 8:30 am to 11 pm in Florida. By WhatsApp: purchase groceries: shop Publix, verify CS. Cleaning by phone call: call cleaner, coordinate deep cleaning."></textarea></div>
+    <div class="row"><textarea id="fsay" aria-label="Say or type the day" placeholder="e.g. Today 08:30 to 23:00 in Florida. By WhatsApp: purchase groceries: shop Publix, verify CS. Cleaning by phone call: call cleaner, coordinate deep cleaning."></textarea></div>
     <div class="say"><button type="button" class="btn" id="speak" title="In the app this uses the microphone">🎙 Speak</button><span class="sp"></span><button type="button" class="btn pri" id="fill">Fill in</button></div>
     <div class="msg" id="smsg">In the app, Speak listens and types for her. In this demo, type or use your keyboard’s mic.</div>
   </div>
@@ -286,9 +294,12 @@ function drawEd(){
     ${free.length?`<div class="chips">${free.map(c=>`<button type="button" data-c="${esc(c)}">+ ${esc(c)}</button>`).join('')}</div>`:''}
   </div>
   <div class="ghd">Notes</div>
-  <div class="grp"><div class="row"><textarea id="fnotes" aria-label="Notes" placeholder="Anything else about the day (not on the timesheet unless you include notes)">${esc(d.notes)}</textarea></div></div>`;
+  <div class="grp"><div class="row"><textarea id="fnotes" aria-label="Notes" placeholder="Anything else about the day (not on the timesheet unless you include notes)">${esc(d.notes)}</textarea></div></div>
+  <div class="savewrap"><button type="button" class="btn pri" id="saveday" ${isEmpty(d)?'disabled':''}>✓ ${d.saved?'Save changes':'Save entry'}</button><div class="msg" id="savehint">${saveHint(d)}</div></div>`;
   hero();
 }
+function saveHint(d){const miss=[d.start==null&&'start time',d.end==null&&'end time',!d.groups.length&&'work'].filter(Boolean);if(miss.length)return'Still missing: '+miss.join(', ')+'. You can save now and finish later.';return d.saved?'Saved. In the app, changes are also kept as she types.':'Marks the day complete and goes back to the list.'}
+function saveDay(){const d=curDay();if(!d||isEmpty(d))return;if(d.loc&&!S.places.includes(d.loc))S.places.push(d.loc);d.saved=true;S.selMode=false;S.sel.clear();S.cur=null;$('#app').dataset.v='list';render();toast('Saved '+cmp(d.date)+' '+WD[parse(d.date).getDay()])}
 function addGroup(name){const d=curDay();name=name.trim().toUpperCase();if(!name)return null;let g=d.groups.find(x=>x.cat===name);if(!g){g={cat:name,via:'',items:[],rc:[]};d.groups.push(g)}S.lib[name]=S.lib[name]||[];return g}
 function addTask(g,t){t=t.trim();if(!t)return null;const ex=g.items.find(i=>i.t.toLowerCase()===t.toLowerCase());if(ex)return ex;const it={t,sub:false,via:''};g.items.push(it);const a=S.lib[g.cat]||(S.lib[g.cat]=[]);if(!a.includes(t))a.push(t);return it}
 function refresh(){drawEd();drawList();drawSel()}
@@ -319,7 +330,7 @@ function applyMethod(v){
 
 $('#ed').addEventListener('input',e=>{
   const d=curDay(),t=e.target;if(!d)return;
-  if(t.dataset.k){d[t.dataset.k]=fromTime(t.value);hero();drawList()}
+  if(t.dataset.k){const v=fromTime(t.value);t.classList.toggle('bad',v==null&&t.value.trim()!=='');if(v!=null){d[t.dataset.k]=v;hero();drawList()}}
   if(t.id==='floc'){d.loc=t.value;drawList()}
   if(t.id==='fnotes')d.notes=t.value;
   const gEl=t.closest('[data-g]');if(!gEl)return;const g=d.groups[+gEl.dataset.g];
@@ -328,7 +339,8 @@ $('#ed').addEventListener('input',e=>{
 });
 $('#ed').addEventListener('change',e=>{
   const d=curDay(),t=e.target;if(!d)return;
-  if(t.id==='fd'){if(!t.value){t.value=d.date;return}const o=S.days.find(x=>x.date===t.value&&x!==d);if(o&&!isEmpty(o)){toast('There’s already a day for '+cmp(t.value)+'. Opening it.');leave();S.cur=o}else{if(o)S.days.splice(S.days.indexOf(o),1);d.date=t.value}refresh()}
+  if(t.dataset.k){const v=fromTime(t.value);if(v==null){if(t.value.trim())toast('Use 24-hour time, like 08:30 or 17:45');t.value=toTime(d[t.dataset.k])}else t.value=toTime(v);t.classList.remove('bad');return}
+  if(t.id==='fd'){const v=toIso(t.value);if(!v){if(t.value.trim())toast('Use MM/DD/YYYY, like '+cmp(d.date));t.value=cmp(d.date);return}t.value=cmp(v);if(v===d.date)return;const o=S.days.find(x=>x.date===v&&x!==d);if(o&&!isEmpty(o)){toast('There’s already a day for '+cmp(v)+'. Opening it.');leave();S.cur=o}else{if(o)S.days.splice(S.days.indexOf(o),1);d.date=v}refresh()}
   if(t.id==='floc'&&d.loc&&!S.places.includes(d.loc))S.places.push(d.loc);
   if(t.dataset.f==='sel'){const k=t.closest('[data-g]').dataset.g+':'+t.closest('[data-i]').dataset.i;t.checked?S.sel.add(k):S.sel.delete(k);drawSel();return}
   if(t.dataset.f==='file'){const g=d.groups[+t.closest('[data-g]').dataset.g];for(const f of t.files)g.rc.push(URL.createObjectURL(f));refresh()}
@@ -339,6 +351,7 @@ $('#ed').addEventListener('keydown',e=>{
   if(t.id==='fnew'){e.preventDefault();$('#addc').click()}
 });
 $('#ed').addEventListener('click',e=>{
+  if(e.target.closest('#saveday')){saveDay();return}
   const d=curDay();if(!d)return;const b=e.target.closest('button,img');if(!b)return;
   if(b.dataset.set){d[b.dataset.set]=Math.floor((new Date().getHours()*60+new Date().getMinutes())/15)*15;refresh();return}
   if(b.dataset.clr){d[b.dataset.clr]=null;refresh();return}
@@ -417,17 +430,18 @@ function fill(){
 }
 
 /* ---------- export ---------- */
-function xRange(q){const[a,b]=bounds(q);$('#xf').value=a;$('#xt').value=b;drawX()}
-function xDays(){const a=$('#xf').value,b=$('#xt').value;const[lo,hi]=a<=b?[a,b]:[b,a];return S.days.filter(d=>d.date>=lo&&d.date<=hi&&!isEmpty(d)).sort((x,y)=>x.date<y.date?-1:1)}
+function xRange(q){const[a,b]=bounds(q);$('#xf').value=cmp(a);$('#xt').value=cmp(b);drawX()}
+const xv=s=>toIso($(s).value)||ymd(new Date());
+function xDays(){const a=xv('#xf'),b=xv('#xt');const[lo,hi]=a<=b?[a,b]:[b,a];return S.days.filter(d=>d.date>=lo&&d.date<=hi&&!isEmpty(d)).sort((x,y)=>x.date<y.date?-1:1)}
 function workRuns(d){const r=[];d.groups.forEach((g,gi)=>{if(gi)r.push(['\n\n',0]);r.push([g.cat,1]);for(const i of g.items)if(i.t)r.push(['\n'+(i.sub?'        - ':'  - ')+i.t,0])});return r}
 /* one line per task, lined up with the Work done column */
 function viaText(d){return d.groups.map(g=>['',...g.items.filter(i=>i.t).map(i=>i.via||g.via||'')].join('\n')).join('\n\n')}
-function rcNames(d){const n=[];let k=0;for(const g of d.groups)for(const _ of g.rc)n.push(cmp(d.date)+' '+g.cat.replace(/\//g,'-')+' '+(++k)+'.jpg');return n}
+function rcNames(d){const n=[];let k=0;for(const g of d.groups)for(const _ of g.rc)n.push(cmpf(d.date)+' '+g.cat.replace(/\//g,'-')+' '+(++k)+'.jpg');return n}
 function drawX(){
   const ds=xDays(),via=$('#xv').checked,wr=$('#xr').checked&&ds.some(d=>rcNames(d).length),wn=$('#xno').checked;
   const tot=ds.reduce((s,d)=>s+dur(d.start,d.end),0);
   $('#xn').textContent=ds.length;$('#xh').textContent=fmtH(tot)+'  ·  '+(tot/60).toFixed(2)+' h';
-  const a=$('#xf').value,b=$('#xt').value;
+  const a=xv('#xf'),b=xv('#xt');
   const heads=['Date','Start','End','Hours','Location','Work done'].concat(via?['Instructions by']:[],wr?['Receipts']:[],wn?['Notes']:[]);
   $('#xprev').innerHTML=`<caption>Neat Knacks · Time sheet · ${cmp(a<=b?a:b)} – ${cmp(a<=b?b:a)}</caption><tr>${heads.map(h=>`<th>${h}</th>`).join('')}</tr>`+
     ds.map(d=>`<tr><td>${cmp(d.date)}\n${WD[parse(d.date).getDay()]}</td><td>${t12(d.start)}</td><td>${t12(d.end)}</td><td>${fmtH(dur(d.start,d.end))}</td><td>${esc(d.loc.toUpperCase())}</td><td class="w">${workRuns(d).map(([t,b])=>b?`<b>${esc(t)}</b>`:esc(t)).join('')}</td>${via?`<td class="w v">${esc(viaText(d))}</td>`:''}${wr?`<td class="w">${esc(rcNames(d).join('\n'))}</td>`:''}${wn?`<td class="w">${esc(d.notes)}</td>`:''}</tr>`).join('')+
@@ -437,7 +451,11 @@ function drawX(){
 $('#openx').onclick=()=>{xRange(S.range==='all'?'month':S.range);$('#xdlg').showModal()};
 $('#xclose').onclick=()=>$('#xdlg').close();
 document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>xRange(b.dataset.q));
-['#xf','#xt','#xv','#xr','#xno'].forEach(s=>$(s).addEventListener('change',drawX));
+['#xf','#xt'].forEach(s=>$(s).addEventListener('change',()=>{const v=toIso($(s).value);if(!v&&$(s).value.trim())toast('Use MM/DD/YYYY');drawX();$(s).value=cmp(xv(s))}));
+['#xv','#xr','#xno'].forEach(s=>$(s).addEventListener('change',drawX));
+/* calendar buttons open the phone's own date picker; the field still shows MM/DD/YYYY */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-cal]');if(!b)return;const n=b.parentElement.querySelector('.natd'),f=document.getElementById(b.dataset.cal);n.value=toIso(f.value)||ymd(new Date());try{n.showPicker()}catch(_){n.focus();n.click()}});
+document.addEventListener('change',e=>{const n=e.target;if(!n.classList||!n.classList.contains('natd')||!n.value)return;const f=document.getElementById(n.dataset.for);f.value=cmp(n.value);f.dispatchEvent(new Event('change',{bubbles:true}))});
 
 /* .xlsx writer: same files as the app's XLSXWriter.swift */
 const xe=s=>String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -446,7 +464,7 @@ const HEAD='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
 const STY='<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="4"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF111111"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFBBBBBB"/></left><right style="thin"><color rgb="FFBBBBBB"/></right><top style="thin"><color rgb="FFBBBBBB"/></top><bottom style="thin"><color rgb="FFBBBBBB"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="top" wrapText="1"/></xf><xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
 function sheetXML(){
   const ds=xDays(),via=$('#xv').checked,wr=$('#xr').checked&&ds.some(d=>rcNames(d).length),wn=$('#xno').checked;
-  const a=$('#xf').value,b=$('#xt').value;const[lo,hi]=a<=b?[a,b]:[b,a];
+  const a=xv('#xf'),b=xv('#xt');const[lo,hi]=a<=b?[a,b]:[b,a];
   const heads=['Date','Start','End','Hours','Location','Work done'].concat(via?['Instructions by']:[],wr?['Receipts']:[],wn?['Notes']:[]);
   const widths=[14,11,11,10,13,60].concat(via?[18]:[],wr?[28]:[],wn?[32]:[]);
   const rows=[[[['t','Neat Knacks · Time sheet · '+cmp(lo)+' – '+cmp(hi),5]],24],[[],8],[heads.map(h=>['t',h,3]),22]];
@@ -463,7 +481,7 @@ function sheetXML(){
     if(c[0]==='t')x+=`<c r="${ref}" s="${c[2]}" t="inlineStr"><is><t xml:space="preserve">${xe(c[1])}</t></is></c>`;
     if(c[0]==='r'){x+=`<c r="${ref}" s="${c[2]}" t="inlineStr"><is>`;for(const[t,b]of c[1])if(t)x+='<r>'+(b?'<rPr><b/><sz val="11"/><rFont val="Calibri"/></rPr>':'<rPr><sz val="11"/><rFont val="Calibri"/></rPr>')+`<t xml:space="preserve">${xe(t)}</t></r>`;x+='</is></c>'}});x+='</row>'});
   x+=`</sheetData><mergeCells count="1"><mergeCell ref="A1:${colL(heads.length-1)}1"/></mergeCells><pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`;
-  return{x,name:'NK Timesheet '+lo+' to '+hi+'.xlsx'};
+  return{x,name:'NK Timesheet '+cmpf(lo)+' to '+cmpf(hi)+'.xlsx'};
 }
 const CRC=(()=>{const t=new Uint32Array(256);for(let i=0;i<256;i++){let c=i;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[i]=c>>>0}return t})();
 const crc32=u=>{let c=0xFFFFFFFF;for(const b of u)c=CRC[(c^b)&0xFF]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
